@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- Griechische Version des Weihnachtsgrußes -->
+<title>Καλά Χριστούγεννα &amp; Ευτυχισμένο το 2027!</title>
+<meta name="description" content="Μια μικρή κινούμενη ευχετήρια κάρτα σε στυλ ακουαρέλας: Καλά Χριστούγεννα και Ευτυχισμένο το Νέο Έτος!">
+<!-- Linkvorschau (z. B. in WhatsApp) -->
+<meta property="og:title" content="Καλά Χριστούγεννα & Καλή Χρονιά! 🎅🦌🎆">
+<meta property="og:description" content="Μια μικρή κινούμενη ευχετήρια κάρτα σε στυλ ακουαρέλας.">
+<style>
+  /* ===== Grundgerüst: Die Zeichenfläche (canvas) füllt das ganze Fenster ===== */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1f3a6e;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { display: block; position: fixed; inset: 0; }
+
+  /* ===== Die Grußkarte – wie ein gemaltes Kärtchen auf Papier ===== */
+  .gruss {
+    position: fixed; left: 50%; top: 5vh;
+    transform: translate(-50%, -12px) rotate(-1deg) scale(.96);
+    width: min(92vw, 700px); box-sizing: border-box;
+    padding: clamp(16px, 3vw, 28px) clamp(18px, 4vw, 40px);
+    text-align: center; color: #5a3426;
+    background: radial-gradient(ellipse at 25% 15%, #fffaf6, #fdeef0 55%, #f7e3d8);
+    border-radius: 26px 32px 24px 30px;
+    box-shadow: 0 0 0 6px rgba(255, 248, 235, .35), 0 12px 40px rgba(20, 20, 60, .35);
+    opacity: 0; transition: opacity 1.2s ease, transform 1.2s ease;
+    pointer-events: none;
+  }
+  .gruss.zeigen { opacity: 1; transform: translate(-50%, 0) rotate(-1deg) scale(1); }
+  .gruss h1 {
+    margin: 0 0 .25em; font-weight: 700; color: #5a3426;
+    font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+    font-size: clamp(30px, 6.6vw, 58px); line-height: 1.2;
+  }
+  /* gelber Aquarell-Pinselstrich hinter der Überschrift */
+  .gruss h1 span {
+    padding: 0 .25em; border-radius: .4em .2em .5em .25em;
+    background: linear-gradient(100deg, rgba(246,200,80,0) 0%, rgba(246,200,80,.75) 6%, rgba(250,214,100,.6) 50%, rgba(246,196,70,.75) 92%, rgba(246,200,80,0) 100%);
+    box-decoration-break: clone; -webkit-box-decoration-break: clone;
+  }
+  /* kleine rosa Aquarell-Herzchen */
+  .herz { position: absolute; color: #f2a0ab; opacity: .75; font-size: clamp(16px, 2.6vw, 24px);
+    filter: blur(.3px); animation: schweben 3s ease-in-out infinite; }
+  @keyframes schweben { 50% { transform: translateY(-5px) rotate(-8deg); } }
+  .gruss p { margin: .35em 0; opacity: 0; transform: translateY(8px);
+    font-family: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive;
+    transition: opacity .9s ease, transform .9s ease; }
+  .gruss.zeigen p { opacity: 1; transform: none; }
+  .gruss.zeigen p:nth-of-type(1) { transition-delay: .6s; }
+  .gruss.zeigen p:nth-of-type(2) { transition-delay: 1.3s; }
+  .gruss.zeigen p:nth-of-type(3) { transition-delay: 2s; }
+  .rutsch { font-size: clamp(18px, 3.2vw, 27px); font-weight: 700; color: #4a5aa8; }
+  .bis    { font-size: clamp(14px, 2.4vw, 19px); }
+  .von    { font-size: clamp(14px, 2.3vw, 18px); }
+  .von span { color: #c2453f; font-weight: 700; }
+
+  /* ===== Knopf zum Wiederholen ===== */
+  #nochmal {
+    position: fixed; right: 16px; bottom: max(16px, env(safe-area-inset-bottom));
+    padding: 10px 18px; border: 0; border-radius: 999px; cursor: pointer;
+    font: 700 15px "Segoe Print", "Comic Sans MS", cursive; color: #6b3a2e; background: #fbefd9;
+    box-shadow: 0 4px 16px rgba(20, 20, 60, .3);
+    opacity: 0; pointer-events: none; transition: opacity .8s ease 2.5s;
+  }
+  #nochmal.zeigen { opacity: 1; pointer-events: auto; }
+  #nochmal:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+</style>
+</head>
+<body>
+
+<canvas id="szene" role="img"
+  aria-label="Κινούμενη ακουαρέλα: Ένας χαριτωμένος Άγιος Βασίλης περπατά μαζί με ένα ταρανδάκι και τραβά μια σημαία που γράφει «Καλά Χριστούγεννα» με πολλά δώρα. Στο βάθος ένα ξύλινο καραβάκι με την ελληνική σημαία. Από το τελευταίο δώρο βγαίνει ένα πυροτέχνημα."></canvas>
+
+<div class="gruss" id="gruss" aria-live="polite">
+  <span class="herz" style="left:5%; top:14%" aria-hidden="true">♥</span>
+  <span class="herz" style="right:6%; top:10%; animation-delay:.8s" aria-hidden="true">♥</span>
+  <span class="herz" style="left:9%; bottom:12%; animation-delay:1.6s" aria-hidden="true">♥</span>
+  <span class="herz" style="right:8%; bottom:16%; animation-delay:2.2s" aria-hidden="true">♥</span>
+  <!-- Übersetzung: Frohe Weihnachten! / und ein glückliches 2027 /
+       Schöne Feiertage – wir sehen uns im neuen Jahr! / Herzliche Grüße -->
+  <h1><span>Καλά Χριστούγεννα!</span></h1>
+  <p class="rutsch">και Ευτυχισμένο το 2027 🎆</p>
+  <p class="bis">Χαρούμενες γιορτές – τα λέμε στη νέα χρονιά!</p>
+  <p class="von">Θερμούς χαιρετισμούς<span id="absender"></span> ♥</p>
+</div>
+
+<button id="nochmal" type="button">↻ Παίξε ξανά</button>
+
+<script>
+/* =====================================================================
+   Weihnachtsgruß im Aquarell-Stil – alles wird auf einem <canvas> gemalt.
+   Ablauf:
+   1. Der Weihnachtsmann läuft von links nach rechts und zieht ein Band
+      an einer Kette ("Link") mit "Frohe Weihnacht". Darunter hängen Pakete.
+   2. Unterwegs fällt ein Paket nach dem anderen herunter, springt auf,
+      und Geschenke hüpfen heraus.
+   3. Aus dem letzten Paket startet eine Silvesterrakete, die "2027"
+      an den Himmel schreibt. Danach erscheint der Gruß + Feuerwerk.
+   Der Aquarell-Look entsteht so:
+   - Jede Form wird 2x leicht versetzt und halb durchsichtig gemalt
+     (wie zwei Farbschichten), plus ein etwas dunklerer Rand
+     (wie eingetrocknete Farbe am Rand).
+   - Der Hintergrund besteht aus vielen weichen Farbflecken.
+   - Ganz oben liegt eine Papierstruktur (Rauschen), die alles
+     "auf Papier" aussehen lässt.
+   ===================================================================== */
+
+const FAHNEN_TEXT = "Καλά Χριστούγεννα";   // <- Text auf der Fahne ("Frohe Weihnachten")
+
+// Optional: Absender über die Adresse anhängen, z. B. .../gr/?apo=Anna  (από = von)
+// Ohne Namen steht am Ende nur "Θερμούς χαιρετισμούς" – so kann jeder den Gruß verschicken.
+const parameter = new URLSearchParams(location.search);
+const absender = parameter.get("apo") || parameter.get("von");
+if (absender) document.getElementById("absender").textContent = " από " + absender.slice(0, 40);
+const ANZAHL_PAKETE = 6;
+const GESCHENKE = ["🧸","🚂","⭐","🍭","🎮","🧦","📚","🪀","🍪","🎨","⛸️","🎧","🧤","🪁","🎲","🍫","🎀","🦄"];
+const PAKET_FARBEN = [                 // [Paket, Schleife] – sanfte Pastelltöne
+  ["#e8747c", "#fff4dc"], ["#7cc6b6", "#f6c86a"], ["#7fb2e5", "#fff4dc"],
+  ["#b39ddb", "#f29aa0"], ["#f5b17b", "#d9534f"], ["#e8c15a", "#d9534f"]   // letztes = gold
+];
+const HANDSCHRIFT = '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive';
+
+const cv = document.getElementById("szene");
+const ctx = cv.getContext("2d");
+const grussEl = document.getElementById("gruss");
+const knopf = document.getElementById("nochmal");
+
+let W, H, S, G, DPR;           // Breite, Höhe, Maßstab, Bodenlinie (y), Pixeldichte
+let hintergrund, papier;        // vorgemalte Ebenen (werden nur bei Größenänderung neu gemalt)
+let sterne = [], flocken = [];
+const zufall = (a, b) => a + Math.random() * (b - a);
+
+/* ---------- Farb-Helfer: Farbe heller/dunkler machen ---------- */
+function ton(hex, f, a = 1) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  if (f < 1) { r *= f; g *= f; b *= f; }
+  else { const t = f - 1; r += (255 - r) * t; g += (255 - g) * t; b += (255 - b) * t; }
+  return `rgba(${r | 0}, ${g | 0}, ${b | 0}, ${a})`;
+}
+
+/* ---------- DER Aquarell-Pinsel ----------
+   bau(k) zeichnet nur den Umriss (Pfad). aq() malt ihn dann
+   zweimal leicht versetzt + mit dunklerem, durchsichtigem Rand. */
+function aq(farbe, bau, deckkraft = 0.5, k = ctx) {
+  const v = 1.1 * S;
+  k.save();
+  k.fillStyle = farbe;
+  k.globalAlpha = deckkraft;        k.save(); k.translate(v, -v * 0.6); bau(k); k.fill(); k.restore();
+  k.globalAlpha = deckkraft + 0.08; k.save(); k.translate(-v * 0.7, v * 0.6); bau(k); k.fill(); k.restore();
+  // feine braune Tusche-Linie wie im Bilderbuch (zweimal, leicht versetzt = "skizziert")
+  k.strokeStyle = tusche(farbe); k.lineJoin = "round"; k.lineCap = "round";
+  k.globalAlpha = 0.7; k.lineWidth = 1.2 * S; bau(k); k.stroke();
+  k.globalAlpha = 0.25; k.lineWidth = 0.8 * S; k.translate(0.8 * S, 0.5 * S); bau(k); k.stroke();
+  k.restore();
+}
+// Tuschefarbe: dunkle Version der Farbe, gemischt mit Sepia-Braun
+function tusche(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16 & 255) * 0.25 + 90 * 0.6, g = (n >> 8 & 255) * 0.25 + 58 * 0.6, b = (n & 255) * 0.25 + 46 * 0.6;
+  return `rgb(${r | 0}, ${g | 0}, ${b | 0})`;
+}
+// Pfad-Bausteine
+const pKreis = (x, y, r) => k => { k.beginPath(); k.arc(x, y, r, 0, Math.PI * 2); };
+const pEllipse = (x, y, rx, ry, rot = 0) => k => { k.beginPath(); k.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); };
+const pRund = (x, y, w, h, r) => k => {
+  k.beginPath(); k.moveTo(x + r, y); k.arcTo(x + w, y, x + w, y + h, r); k.arcTo(x + w, y + h, x, y + h, r);
+  k.arcTo(x, y + h, x, y, r); k.arcTo(x, y, x + w, y, r); k.closePath();
+};
+function tupfer(x, y, r, farbe, a) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = farbe; pKreis(x, y, r)(ctx); ctx.fill(); ctx.restore(); }
+
+/* ---------- Größe anpassen (auch Handy hochkant/quer) ---------- */
+function groesse() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  S = Math.max(0.75, Math.min(1.6, Math.min(W / 700, H / 560)));
+  G = H * 0.82;
+  if (!sterne.length) {
+    for (let i = 0; i < 110; i++) sterne.push({ x: Math.random(), y: Math.random() * 0.5, r: zufall(0.6, 1.8), p: zufall(0, 6) });
+    for (let i = 0; i < 75; i++) flocken.push({ x: Math.random(), y: Math.random(), r: zufall(3, 8), v: zufall(0.025, 0.06), d: zufall(0, 6),
+      a: zufall(0.55, 0.95), w: zufall(0, 6), dw: zufall(-0.8, 0.8) });
+  }
+  hintergrundMalen();
+  papierMalen();
+}
+
+/* ---------- Hintergrund einmal "aquarellieren" ---------- */
+function neueEbene() {
+  const c = document.createElement("canvas");
+  c.width = W * DPR; c.height = H * DPR;
+  const k = c.getContext("2d"); k.setTransform(DPR, 0, 0, DPR, 0, 0);
+  return [c, k];
+}
+function hintergrundMalen() {
+  const [c, k] = neueEbene();
+  // Himmel: griechisches Nachtblau bis zartes Pfirsich am Horizont
+  const v = k.createLinearGradient(0, 0, 0, G);
+  v.addColorStop(0, "#14295e"); v.addColorStop(0.45, "#2c4f93"); v.addColorStop(0.8, "#7c9bd0"); v.addColorStop(1, "#efc9b4");
+  k.fillStyle = v; k.fillRect(0, 0, W, H);
+  // Viele weiche Farbflecken = nasse Aquarellwolken
+  const tone = ["#1d3a7a", "#3f62a8", "#6f8fc8", "#a9c3e8", "#4a78b8", "#f2c6a9"];
+  for (let i = 0; i < 70; i++) {
+    const x = zufall(-0.1, 1.1) * W, y = zufall(-0.05, 1) * G, r = zufall(60, 240) * S;
+    const farbe = y < G * 0.5 ? tone[Math.floor(zufall(0, 3))] : tone[Math.floor(zufall(2, 6))];
+    const g = k.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, ton(farbe, 1, zufall(0.06, 0.16))); g.addColorStop(0.7, ton(farbe, 1, 0.05)); g.addColorStop(1, ton(farbe, 1, 0));
+    k.fillStyle = g; k.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // helle "Wasserblüten"
+  for (let i = 0; i < 14; i++) {
+    const x = zufall(0, 1) * W, y = zufall(0, 0.8) * G, r = zufall(30, 110) * S;
+    const g = k.createRadialGradient(x, y, r * 0.6, x, y, r);
+    g.addColorStop(0, "rgba(255,255,255,.05)"); g.addColorStop(0.92, "rgba(255,255,255,.07)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    k.fillStyle = g; k.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  // Mond
+  const mx = W * 0.86, my = H * 0.13, mr = 30 * S;
+  const glow = k.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 4.5);
+  glow.addColorStop(0, "rgba(255, 240, 200, .32)"); glow.addColorStop(1, "rgba(255, 240, 200, 0)");
+  k.fillStyle = glow; k.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
+  // Sichelmond: großer Kreis minus versetzter Kreis
+  const sichel = kk => { kk.beginPath(); kk.arc(mx, my, mr, 0.32 * Math.PI, 1.68 * Math.PI, false);
+    kk.arc(mx + mr * 0.55, my - mr * 0.12, mr * 0.88, 1.52 * Math.PI, 0.45 * Math.PI, true); kk.closePath(); };
+  aq("#fff0c2", sichel, 0.8, k);
+  // gemalte Punkt-Sterne mit kleinen Kreuzchen
+  for (let i = 0; i < 12; i++) {
+    const sx = zufall(0.04, 0.96) * W, sy = zufall(0.03, 0.45) * H, r = zufall(3, 6) * S;
+    k.save(); k.strokeStyle = "rgba(255, 246, 215, .8)"; k.lineWidth = 1.3 * S; k.lineCap = "round";
+    k.beginPath(); k.moveTo(sx - r, sy); k.lineTo(sx + r, sy); k.moveTo(sx, sy - r); k.lineTo(sx, sy + r); k.stroke(); k.restore();
+  }
+
+  // Hügel mit welligem Rand
+  const huegel = (basis, hoehe, f1, f2, farbe, ph) => {
+    const y = x => G - basis - Math.sin(x * f1 + ph) * hoehe - Math.sin(x * f2 + ph * 2) * hoehe * 0.4;
+    const bau = kk => { kk.beginPath(); kk.moveTo(-10, H); for (let x = -10; x <= W + 10; x += 12) kk.lineTo(x, y(x)); kk.lineTo(W + 10, H); kk.closePath(); };
+    aq(farbe, bau, 0.42, k);
+    return y;
+  };
+  // Das Meer (Ägäis) mit Horizont
+  const horizont = G - 72 * S;
+  const meer = k.createLinearGradient(0, horizont, 0, G);
+  meer.addColorStop(0, "#3d6fb0"); meer.addColorStop(1, "#6f9fd6");
+  k.save(); k.globalAlpha = 0.85; k.fillStyle = meer; k.fillRect(0, horizont, W, G - horizont + 5); k.restore();
+  // Inseln am Horizont
+  for (const [ix, ib, ih] of [[0.08, 0.16, 24], [0.42, 0.1, 14], [0.92, 0.2, 30]])
+    aq("#6d80b3", kk => { kk.beginPath(); kk.moveTo((ix - ib) * W, horizont + 1); kk.quadraticCurveTo(ix * W, horizont - ih * S * 2, (ix + ib) * W, horizont + 1); kk.closePath(); }, 0.55, k);
+  // kleine helle Wellen-Pinselstriche
+  k.save(); k.strokeStyle = "rgba(255, 255, 255, .45)"; k.lineCap = "round";
+  for (let i = 0; i < 45; i++) {
+    const wx = zufall(0, 1) * W, wy = zufall(horizont + 6 * S, G - 8 * S), wl = zufall(6, 18) * S;
+    k.lineWidth = zufall(0.8, 1.8) * S; k.beginPath(); k.moveTo(wx, wy); k.quadraticCurveTo(wx + wl / 2, wy - 2 * S, wx + wl, wy); k.stroke();
+  }
+  k.restore();
+  // Platz für das schaukelnde Holzboot (wird jedes Bild neu gemalt)
+  boot = { x: W * 0.68, y: G - 36 * S };
+  // Ufer mit Schnee
+  const nah = huegel(14 * S, 10 * S, 0.009 / S, 0.023 / S, "#c6d3ef", 4.1);
+  // Ein kleines Dorf am Ufer: hintere Reihe etwas kleiner, vordere größer.
+  // Rund um das Boot (Mitte rechts) bleibt Platz, damit es sichtbar bleibt.
+  const dorf = [
+    // [x-Anteil der Breite, Größe, Wand, Dach, Tür]
+    [0.05, 0.8, "#f3d9b0", "#a8503f", "#6b4a8a"], [0.27, 0.75, "#e9c9c0", "#5b7fb5", "#8a5a3c"],
+    [0.40, 0.8, "#f6e7c8", "#c4524c", "#2f6fc0"], [0.92, 0.85, "#e6d2b0", "#b8574f", "#5aa27c"],
+    [0.12, 1.05, "#f1dcc0", "#c4524c", "#8a5a3c"], [0.34, 1.0, "#f7e0c9", "#9c6b45", "#b8574f"],
+    [0.85, 1.0, "#efd8c4", "#c4524c", "#8a5a3c"]
+  ];
+  dorf.forEach(([fx, gr, wand, dach, tuer], i) => {
+    const x = fx * W, hinten = i < 4;
+    if (i === 4) kirche(k, W * 0.2, nah(W * 0.2) + 4 * S, 0.95 * S);     // Kirche zwischen hinterer und vorderer Reihe
+    haeuschen(k, x, nah(x) + (hinten ? 2 : 10) * S, gr * S, wand, dach, tuer);
+  });
+  christbaum(k, W * 0.22 + 30 * S, nah(W * 0.22 + 30 * S) + 12 * S, 1.0 * S);
+  christbaum(k, W * 0.97, nah(W * 0.97) + 12 * S, 0.9 * S);
+  // Schneeboden vorne (cremeweiß mit blauen Schatten-Tupfern)
+  aq("#f8f4ec", pRund(-20, G - 3 * S, W + 40, H - G + 30, 14 * S), 0.8, k);
+  for (let i = 0; i < 18; i++) {
+    const x = zufall(0, 1) * W, y = zufall(G + 12 * S, H), r = zufall(30, 90) * S;
+    const g = k.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "rgba(160, 180, 225, .14)"); g.addColorStop(1, "rgba(160, 180, 225, 0)");
+    k.fillStyle = g; k.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  hintergrund = c;
+}
+
+/* ---------- Gemütliches Häuschen mit warm leuchtendem Fenster ---------- */
+function haeuschen(k, x, y, s, wand = "#f1dcc0", dach = "#c4524c", tuer = "#8a5a3c") {
+  const S0 = S;
+  k.save(); k.translate(x, y); k.scale(s, s);
+  const g = k.createRadialGradient(0, -22, 2, 0, -22, 70);              // warmer Lichtschein
+  g.addColorStop(0, "rgba(255, 210, 120, .45)"); g.addColorStop(1, "rgba(255, 210, 120, 0)");
+  k.fillStyle = g; k.fillRect(-70, -92, 140, 140);
+  S = 1;
+  aq("#b98a6a", pRund(14, -58, 8, 18, 1.5), 0.7, k);                         // Schornstein
+  for (let i = 0; i < 3; i++) aq("#e9e4f2", pKreis(20 + i * 6, -66 - i * 9, 4 + i * 1.5), 0.35, k);   // Rauch
+  aq(wand, pRund(-24, -36, 48, 36, 2), 0.75, k);                              // Wände
+  aq(dach, kk => { kk.beginPath(); kk.moveTo(-31, -34); kk.lineTo(0, -60); kk.lineTo(31, -34); kk.closePath(); }, 0.7, k);  // Dach
+  aq("#ffffff", kk => { kk.beginPath(); kk.moveTo(-31, -34); kk.quadraticCurveTo(-16, -50, 0, -60); kk.quadraticCurveTo(-6, -48, -24, -36); kk.closePath(); }, 0.8, k);  // Schnee
+  aq("#ffd36e", pRund(-17, -26, 13, 12, 2), 0.95, k);                        // Fenster leuchtet
+  aq(tuer, pRund(5, -24, 11, 24, 5), 0.75, k);                               // Tür
+  aq("#5aa27c", pKreis(10.5, -16, 3.6), 0.7, k);                             // Kränzchen
+  aq("#d9534f", pKreis(10.5, -13, 1.3), 0.9, k);
+  k.restore(); S = S0;
+}
+
+/* ---------- Kleine Dorfkirche mit Glockenturm ---------- */
+function kirche(k, x, y, s) {
+  const S0 = S;
+  k.save(); k.translate(x, y); k.scale(s, s); S = 1;
+  aq("#ecd8bc", pRund(-28, -34, 40, 34, 2), 0.78, k);                       // Kirchenschiff
+  aq("#b8574f", kk => { kk.beginPath(); kk.moveTo(-33, -32); kk.lineTo(-8, -52); kk.lineTo(17, -32); kk.closePath(); }, 0.7, k);
+  aq("#ffffff", kk => { kk.beginPath(); kk.moveTo(-33, -32); kk.quadraticCurveTo(-20, -45, -8, -52); kk.quadraticCurveTo(-14, -42, -26, -34); kk.closePath(); }, 0.8, k);
+  aq("#ecd8bc", pRund(10, -70, 20, 70, 2), 0.8, k);                         // Glockenturm
+  aq("#7a5238", pRund(15, -62, 10, 11, 5), 0.7, k);                         // Glockenfenster
+  aq("#e8c15a", pKreis(20, -55, 3), 0.95, k);                               // Glocke
+  aq("#b8574f", kk => { kk.beginPath(); kk.moveTo(7, -68); kk.lineTo(20, -88); kk.lineTo(33, -68); kk.closePath(); }, 0.72, k);
+  aq("#e8c15a", pRund(19, -100, 2.5, 12, 1), 0.9, k);                       // Kreuz
+  aq("#e8c15a", pRund(16, -96, 8.5, 2.5, 1), 0.9, k);
+  aq("#ffd36e", pRund(-20, -24, 8, 12, 4), 0.95, k);                        // leuchtende Fenster
+  aq("#ffd36e", pRund(-6, -24, 8, 12, 4), 0.95, k);
+  aq("#8a5a3c", pRund(15, -20, 10, 20, 5), 0.75, k);                        // Tür
+  k.restore(); S = S0;
+}
+
+/* ---------- Einfaches Holzboot mit griechischer Flagge ----------
+   (In Griechenland schmückt man zu Weihnachten traditionell ein Schiffchen – das "Karavaki".) */
+let boot = { x: 0, y: 0 }, flaggeBild = null;
+function flaggeMalen() {
+  // Griechische Flagge: 9 Streifen blau/weiß, oben links blaues Feld mit weißem Kreuz
+  const fw = 54, fh = 36, c = document.createElement("canvas");
+  c.width = fw * 2; c.height = fh * 2;
+  const k = c.getContext("2d"); k.scale(2, 2);
+  const st = fh / 9, blau = "#1f63b5";
+  for (let i = 0; i < 9; i++) { k.fillStyle = i % 2 ? "#fbfaf6" : blau; k.fillRect(0, i * st, fw, st + 0.5); }
+  k.fillStyle = blau; k.fillRect(0, 0, st * 5, st * 5);
+  k.fillStyle = "#fbfaf6"; k.fillRect(st * 2, 0, st, st * 5); k.fillRect(0, st * 2, st * 5, st);
+  flaggeBild = c;
+}
+function bootZeichnen() {
+  if (!flaggeBild) flaggeMalen();
+  const s = 1.05 * S, S0 = S;
+  ctx.save();
+  ctx.translate(boot.x, boot.y + Math.sin(T * 1.6) * 1.5 * S);
+  ctx.rotate(Math.sin(T * 1.2) * 0.035);                                  // sanftes Schaukeln
+  ctx.scale(s, s); S = 1;
+  // Spiegelung im Wasser
+  tupfer(0, 6, 34, "#2a4f8a", 0.22);
+  // Mast
+  ctx.save(); ctx.globalAlpha = 0.85; ctx.strokeStyle = "#7a5238"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, -78); ctx.stroke(); ctx.restore();
+  // Lichterketten vom Mast zum Bug und Heck (wie beim geschmückten Weihnachts-Schiffchen)
+  const lichter = ["#f6c86a", "#e8747c", "#ffffff", "#7cc6b6"];
+  for (const [ex, ey] of [[-40, -12], [42, -12]]) for (let i = 1; i < 9; i++) {
+    const t = i / 9, lx = ex * t, ly = -76 + (ey + 76) * t + Math.sin(t * Math.PI) * 6;
+    tupfer(lx, ly, 3.6, lichter[i % 4], 0.25 + 0.15 * Math.sin(T * 4 + i));
+    tupfer(lx, ly, 1.6, lichter[i % 4], 0.95);
+  }
+  // Rumpf aus Holz
+  aq("#a8703f", k => { k.beginPath(); k.moveTo(-46, -16); k.quadraticCurveTo(0, -10, 46, -18);
+    k.quadraticCurveTo(38, 4, 26, 6); k.lineTo(-28, 6); k.quadraticCurveTo(-40, 2, -46, -16); k.closePath(); }, 0.7);
+  ctx.save(); ctx.globalAlpha = 0.45; ctx.strokeStyle = "#6b4325"; ctx.lineWidth = 1;   // Holzplanken
+  for (const py of [-7, -1]) { ctx.beginPath(); ctx.moveTo(-40, py - 4); ctx.quadraticCurveTo(0, py, 38, py - 5); ctx.stroke(); }
+  ctx.restore();
+  aq("#2f6fc0", k => { k.beginPath(); k.moveTo(-46, -16); k.quadraticCurveTo(0, -10, 46, -18);
+    k.lineTo(45, -14); k.quadraticCurveTo(0, -6, -45, -12); k.closePath(); }, 0.75);  // blauer Rand oben
+  // Flagge weht (in schmale Streifen geschnitten, jeder etwas versetzt)
+  const fw = 30, fh = 20, teile = 15;
+  for (let i = 0; i < teile; i++) {
+    const dy = Math.sin(i * 0.55 - T * 5) * 1.6 * (i / teile);
+    ctx.drawImage(flaggeBild, i * flaggeBild.width / teile, 0, flaggeBild.width / teile + 1, flaggeBild.height,
+      1 + i * fw / teile, -78 + dy, fw / teile + 0.4, fh);
+  }
+  ctx.save(); ctx.globalAlpha = 0.5; ctx.strokeStyle = "#3d4a6b"; ctx.lineWidth = 0.8; ctx.strokeRect(1, -78, fw, fh); ctx.restore();
+  ctx.restore(); S = S0;
+}
+
+/* ---------- Süßes Rentier, das neben dem Weihnachtsmann herläuft ---------- */
+function rentier(x, gy, s, p) {
+  const S0 = S;
+  ctx.save(); ctx.translate(x, gy); ctx.scale(s, s); S = 1;
+  const hopp = -Math.abs(Math.sin(p)) * 2.5, sw = Math.sin(p) * 0.5;
+  const bein = (bx, a, farbe) => {
+    ctx.save(); ctx.translate(bx, -26 + hopp); ctx.rotate(a);
+    aq(farbe, pRund(-3, 0, 6, 24, 3), 0.75);
+    aq("#5b3a2e", pRund(-3.5, 21, 7, 5, 2), 0.85);                        // Hufe
+    ctx.restore();
+  };
+  bein(-14, sw, "#8f5f3e"); bein(12, -sw, "#8f5f3e");                    // hintere Beine
+  aq("#f0e2cc", pEllipse(-24, -36 + hopp, 5, 4), 0.8);                     // Puschelschwanz
+  aq("#b07a52", pEllipse(0, -34 + hopp, 24, 13), 0.68);                   // Körper
+  aq("#f0e2cc", pEllipse(2, -28 + hopp, 14, 6), 0.6);                     // heller Bauch
+  bein(-9, -sw, "#a06d48"); bein(16, sw, "#a06d48");                      // vordere Beine
+  aq("#b07a52", k => { k.beginPath(); k.moveTo(12, -42 + hopp); k.quadraticCurveTo(22, -52 + hopp, 24, -60 + hopp);
+    k.lineTo(32, -56 + hopp); k.quadraticCurveTo(28, -44 + hopp, 22, -32 + hopp); k.closePath(); }, 0.7);   // Hals
+  // Halsband mit goldenem Glöckchen
+  aq("#d9534f", pRund(15, -46 + hopp, 14, 4.5, 2), 0.85);
+  aq("#e8c15a", pKreis(22, -40 + hopp, 3.2), 0.9);
+  // Geweih
+  ctx.save(); ctx.strokeStyle = "#8a5a3c"; ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  ctx.moveTo(26, -70 + hopp); ctx.quadraticCurveTo(20, -84 + hopp, 12, -88 + hopp); ctx.moveTo(19, -82 + hopp); ctx.lineTo(22, -90 + hopp);
+  ctx.moveTo(15, -86 + hopp); ctx.lineTo(13, -94 + hopp);
+  ctx.moveTo(31, -71 + hopp); ctx.quadraticCurveTo(34, -84 + hopp, 42, -88 + hopp); ctx.moveTo(35, -81 + hopp); ctx.lineTo(33, -90 + hopp);
+  ctx.stroke(); ctx.restore();
+  // Kopf
+  aq("#b07a52", pEllipse(30, -64 + hopp, 11, 9.5), 0.72);
+  aq("#c58e64", pEllipse(39, -60 + hopp, 7, 5.5), 0.75);                  // Schnauze
+  aq("#8f5f3e", pEllipse(20, -71 + hopp, 5, 2.6, -0.6), 0.8);              // Ohr
+  aq("#e8424a", pKreis(45, -61 + hopp, 3.6), 0.9);                        // rote Nase
+  tupfer(44, -62.5 + hopp, 1, "#ffffff", 0.8);
+  ctx.save(); ctx.strokeStyle = "#3a2a2a"; ctx.lineWidth = 1.6; ctx.lineCap = "round";   // fröhliches Auge
+  ctx.beginPath(); ctx.arc(32, -66 + hopp, 2.4, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); ctx.restore();
+  tupfer(33, -60 + hopp, 3, "#f2828c", 0.45);                              // Bäckchen
+  S = S0; ctx.restore();
+}
+
+function christbaum(k, x, y, s) {
+  const S0 = S; S = 1;
+  k.save(); k.translate(x, y); k.scale(s, s);
+  aq("#8a5a3c", pRund(-4, -8, 8, 9, 2), 0.75, k);                              // Stamm
+  for (let j = 0; j < 3; j++) {                                               // drei Etagen
+    const yy = -6 - j * 17, br = 24 - j * 6;
+    aq("#3f7d6e", kk => { kk.beginPath(); kk.moveTo(-br, yy); kk.quadraticCurveTo(-br * 0.2, yy - 12, 0, yy - 26);
+      kk.quadraticCurveTo(br * 0.2, yy - 12, br, yy); kk.quadraticCurveTo(0, yy + 4, -br, yy); kk.closePath(); }, 0.6, k);
+  }
+  const farben = ["#f6c86a", "#e8747c", "#7fb2e5", "#fff4dc"];                  // Lichterkette
+  for (let i = 0; i < 16; i++) {
+    const t = i / 15, yy = -8 - t * 52, br = (1 - t) * 20;
+    tupferAuf(k, Math.sin(i * 2.4) * br, yy, 2.2, farben[i % 4]);
+  }
+  aq("#f6c86a", kk => { kk.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 3 : 7, a = -Math.PI / 2 + i * Math.PI / 5;
+    kk.lineTo(Math.cos(a) * r, -60 + Math.sin(a) * r); } kk.closePath(); }, 0.85, k);   // Stern
+  k.restore(); S = S0;
+}
+function tupferAuf(k, x, y, r, farbe) {
+  k.save(); k.fillStyle = farbe; k.globalAlpha = 0.35; pKreis(x, y, r * 2.2)(k); k.fill();
+  k.globalAlpha = 0.95; pKreis(x, y, r)(k); k.fill(); k.restore();
+}
+
+/* ---------- Papierstruktur (liegt über allem) ---------- */
+function papierMalen() {
+  const w = Math.ceil(W / 2), h = Math.ceil(H / 2);      // halbe Auflösung = weicheres Korn
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const k = c.getContext("2d");
+  const bild = k.createImageData(w, h), d = bild.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = 222 + Math.random() * 33;
+    d[i] = n; d[i + 1] = n - 3; d[i + 2] = n - 10; d[i + 3] = 255;
+  }
+  k.putImageData(bild, 0, 0);
+  // weicher Rand (Vignette) wie bei einem gemalten Bild
+  const g = k.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
+  g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, "rgba(150,130,120,.35)");
+  k.fillStyle = g; k.fillRect(0, 0, w, h);
+  papier = c;
+}
+
+/* ---------- Zustand der Animation ---------- */
+let T, santaX, schritt, pakete, deckel, geschenke, funken, raketen, schrift, blitz, finale, naechstesFeuerwerk, grussTimer;
+
+function neustart() {
+  T = 0; santaX = -60; schritt = 0;
+  deckel = []; geschenke = []; funken = []; raketen = []; schrift = [];
+  blitz = 0; finale = false; naechstesFeuerwerk = 0;
+  clearTimeout(grussTimer);
+  pakete = [];
+  for (let k = 0; k < ANZAHL_PAKETE; k++) {
+    const letztes = k === ANZAHL_PAKETE - 1;
+    pakete.push({
+      k, letztes, zustand: "haengt",
+      groesse: letztes ? 36 : 26 + (k * 7) % 10,
+      schnur: 30 + (k % 2) * 18,
+      farbe: PAKET_FARBEN[k % PAKET_FARBEN.length][0],
+      band:  PAKET_FARBEN[k % PAKET_FARBEN.length][1],
+      x: 0, h: 0, vx: 0, vh: 0, rot: 0, vr: 0, timer: 0
+    });
+  }
+  grussEl.classList.remove("zeigen");
+  knopf.classList.remove("zeigen");
+}
+
+/* ---------- Wo hängt was? (Weihnachtsmann -> Seil -> Band -> Pakete) ---------- */
+function zug() {
+  const sp = 64 * S;                                 // Abstand der Pakete
+  ctx.font = `700 ${19 * S}px ${HANDSCHRIFT}`;
+  const textB = ctx.measureText(FAHNEN_TEXT).width;
+  const laenge = Math.max(ANZAHL_PAKETE * sp + 16 * S, textB + 80 * S);
+  const handX = santaX - 25 * S;
+  const vorne = handX - 46 * S;                      // rechtes Ende des Bandes
+  return { sp, laenge, vorne, hinten: vorne - laenge, hb: 128 * S, bh: 36 * S };
+}
+// Das Band flattert: hinten stärker als vorne
+function welle(u, z) { return Math.sin(u * 0.035 / S - T * 5) * 4 * S * (u / z.laenge); }
+
+/* ===================================================================== */
+/*                               BEWEGUNG                                */
+/* ===================================================================== */
+let letzterDt = 0.016;
+const SCHWERKRAFT = () => 1400 * S;
+
+function update(dt) {
+  T += dt;
+  const z = zug();
+  const tempo = Math.max(70, W / 16);                // gemütliches Spaziertempo
+  const santaWeg = santaX > W + 60 * S && z.hinten > W + 20;
+  if (!santaWeg) { santaX += tempo * dt; schritt += dt * 9; }
+
+  for (const p of pakete) {
+    if (p.zustand === "haengt") {
+      // Position am Band ausrechnen (Pendel, leicht nach hinten gezogen)
+      const u = z.laenge - 8 * S - z.sp * (p.k + 0.5);
+      const ax = z.vorne - u;
+      const ay = G - z.hb + z.bh / 2 + welle(u, z);
+      const winkel = 0.25 + Math.sin(T * 3.2 + p.k * 1.3) * 0.12;
+      const r = (p.schnur + p.groesse / 2) * S;
+      p.ax = ax; p.ay = ay;
+      p.x = ax - Math.sin(winkel) * r;
+      p.h = G - (ay + Math.cos(winkel) * r);
+      p.rot = winkel * 0.5;
+      // Fallen lassen, wenn das Paket seine Stelle erreicht hat
+      if (ax >= W * (0.12 + p.k * 0.136)) {
+        p.zustand = "faellt";
+        p.vx = tempo * 0.7; p.vh = 60 * S; p.vr = zufall(-3, 3);
+        glitzer(ax, ay, 8, "#fff3c4");
+      }
+    } else if (p.zustand === "faellt") {
+      fallen(p, p.groesse * S / 2, () => { p.zustand = "liegt"; p.timer = 0.4; });
+      p.rot += p.vr * dt;
+    } else if (p.zustand === "liegt") {
+      p.rot -= p.rot * Math.min(1, dt * 12);
+      p.timer -= dt;
+      if (p.timer <= 0) oeffnen(p);
+    } else if (p.zustand === "offen" && p.letztes && !p.gezuendet) {
+      p.timer -= dt;
+      if (p.timer <= 0) { p.gezuendet = true; raketeStarten(p.x, p.h + p.groesse * S / 2, true); }
+    }
+  }
+
+  // Deckel und Geschenke fliegen und landen
+  for (const d of deckel) {
+    if (!d.ruht) { fallen(d, d.dicke / 2, () => d.ruht = true); d.rot += d.vr * dt; }
+    else d.rot -= d.rot * Math.min(1, dt * 10);
+  }
+  for (const g of geschenke) {
+    g.alter += dt;
+    if (!g.ruht) { fallen(g, g.gr * 0.45, () => g.ruht = true); g.rot += g.vr * dt; }
+    else g.rot -= g.rot * Math.min(1, dt * 8);
+  }
+
+  // Raketen steigen auf
+  for (const r of raketen) {
+    r.h += r.vh * dt; r.alter += dt;
+    r.x += Math.sin(r.alter * 14) * 18 * S * dt;
+    const y = G - r.h;
+    for (let i = 0; i < (r.gross ? 4 : 2); i++)
+      funken.push({ x: r.x + zufall(-2, 2), y: y + 8 * S, vx: zufall(-30, 30) * S, vy: zufall(40, 120) * S,
+        leben: zufall(0.3, 0.7), max: 0.7, farbe: "#ffd59a", gr: zufall(1.2, 2.6) * S, g: 200 * S });
+    if (r.h >= r.ziel) { r.weg = true; explosion(r.x, y, r.gross); }
+  }
+  raketen = raketen.filter(r => !r.weg);
+
+  // Funken (Feuerwerk)
+  for (const f of funken) {
+    const bremse = Math.pow(0.985, dt * 60);
+    f.vx *= bremse; f.vy = f.vy * bremse + f.g * dt;
+    f.x += f.vx * dt; f.y += f.vy * dt; f.leben -= dt;
+  }
+  funken = funken.filter(f => f.leben > 0);
+
+  // Die "2027"-Schrift aus Funken
+  for (const s of schrift) {
+    s.t += dt;
+    if (s.t < 1.1) {
+      const e = 1 - Math.pow(1 - Math.max(0, s.t) / 1.1, 3);
+      s.x = s.sx + (s.tx - s.sx) * e; s.y = s.sy + (s.ty - s.sy) * e;
+    } else if (s.t < 3.8) {
+      s.x = s.tx + Math.sin(s.t * 6 + s.p) * 0.6; s.y = s.ty;
+    } else {
+      s.vy += 160 * S * dt; s.y += s.vy * dt; s.x += s.vx * dt;
+    }
+  }
+  schrift = schrift.filter(s => s.t < 5.6);
+
+  // Nach der großen Rakete: weiter Feuerwerk
+  if (finale) {
+    naechstesFeuerwerk -= dt;
+    if (naechstesFeuerwerk <= 0) {
+      raketeStarten(zufall(0.08, 0.92) * W, 0, false);
+      naechstesFeuerwerk = zufall(0.7, 1.6);
+    }
+  }
+  blitz = Math.max(0, blitz - dt * 1.5);
+
+  for (const f of flocken) {
+    f.y += f.v * dt; f.x += Math.sin(T * 0.8 + f.d) * 0.008 * dt; f.w += f.dw * dt;
+    if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+  }
+}
+
+// Einfache Physik: Schwerkraft, Aufprall, Abprallen
+function fallen(o, bodenAbstand, gelandet) {
+  const dt = letzterDt;
+  o.vh -= SCHWERKRAFT() * dt;
+  o.x += o.vx * dt; o.h += o.vh * dt;
+  if (o.x < 12) { o.x = 12; o.vx = Math.abs(o.vx) * 0.5; }
+  if (o.x > W - 12) { o.x = W - 12; o.vx = -Math.abs(o.vx) * 0.5; }
+  if (o.h <= bodenAbstand) {
+    o.h = bodenAbstand;
+    if (Math.abs(o.vh) > 140 * S) { o.vh = -o.vh * 0.35; o.vx *= 0.55; o.vr = (o.vr || 0) * -0.5; }
+    else { o.vh = 0; o.vx = 0; gelandet(); }
+  }
+}
+
+function oeffnen(p) {
+  p.zustand = "offen";
+  const gr = p.groesse * S;
+  deckel.push({ x: p.x, h: p.h + gr / 2, vx: zufall(-90, 90) * S, vh: zufall(330, 420) * S,
+    rot: 0, vr: zufall(-9, 9), breite: gr + 4 * S, dicke: gr * 0.26, farbe: p.farbe, band: p.band });
+  glitzer(p.x, G - p.h - gr / 2, 18, "#fff3c4");
+  if (p.letztes) { p.timer = 0.5; return; }       // im letzten steckt die Rakete
+  for (let i = 0; i < 3; i++) {
+    geschenke.push({ e: GESCHENKE[Math.floor(Math.random() * GESCHENKE.length)],
+      x: p.x, h: p.h + gr / 2, vx: (i - 1) * zufall(60, 120) * S + zufall(-20, 20) * S,
+      vh: zufall(380, 520) * S, rot: 0, vr: zufall(-4, 4), gr: zufall(24, 32) * S, alter: 0, ruht: false });
+  }
+}
+
+function raketeStarten(x, h, gross) {
+  const zielY = gross ? H * 0.36 : zufall(0.12, 0.42) * H;
+  raketen.push({ x, h, vh: (gross ? 380 : 520) * S + H * 0.25, ziel: G - zielY, gross, alter: 0 });
+}
+
+function glitzer(x, y, n, farbe) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, v = zufall(40, 160) * S;
+    funken.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40 * S, leben: zufall(0.4, 0.9), max: 0.9,
+      farbe, gr: zufall(1.4, 2.8) * S, g: 160 * S });
+  }
+}
+
+function explosion(x, y, gross) {
+  const farbtoene = gross ? [42, 350, 200, 280] : [zufall(0, 360)];
+  const n = gross ? 170 : 90;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + zufall(-0.04, 0.04);
+    const v = (gross ? 330 : zufall(200, 270)) * S * zufall(0.75, 1);
+    const t = farbtoene[i % farbtoene.length] + zufall(-15, 15);
+    funken.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, leben: zufall(1.2, 2), max: 2,
+      farbe: `hsl(${t}, 85%, 74%)`, gr: zufall(2, 3.6) * S, g: 110 * S });
+  }
+  if (!gross) return;
+  blitz = 1;
+  jahreszahl(x, y, W / 2, y);               // Funken fliegen zur Bildmitte und schreiben "2027"
+  grussTimer = setTimeout(() => {          // Gruß erscheint, wenn die Zahl verblasst
+    finale = true; naechstesFeuerwerk = 0.3;
+    grussEl.classList.add("zeigen"); knopf.classList.add("zeigen");
+  }, 3400);
+}
+
+// "2027" aus Funken: Text unsichtbar zeichnen, Pixel abtasten, Funken dorthin fliegen lassen
+function jahreszahl(sx, sy, cx, cy) {
+  const fs = Math.min(W * 0.28, H * 0.26);
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(fs * 2.8); c.height = Math.ceil(fs * 1.1);
+  const k = c.getContext("2d");
+  k.font = `900 ${fs}px Arial, sans-serif`; k.textAlign = "center"; k.textBaseline = "middle";
+  k.fillText("2027", c.width / 2, c.height / 2);
+  const daten = k.getImageData(0, 0, c.width, c.height).data;
+  const schrittweite = Math.max(4, Math.round(fs / 24));
+  for (let y = 0; y < c.height; y += schrittweite)
+    for (let x = 0; x < c.width; x += schrittweite)
+      if (daten[(y * c.width + x) * 4 + 3] > 128)
+        schrift.push({ sx, sy, x: sx, y: sy, tx: cx - c.width / 2 + x, ty: cy - c.height / 2 + y,
+          t: zufall(-0.15, 0), p: zufall(0, 6), vx: zufall(-20, 20) * S, vy: zufall(-30, 10) * S,
+          farbe: Math.random() < 0.7 ? "#ffd98a" : "#fff6e6" });
+}
+
+/* ===================================================================== */
+/*                               MALEN                                   */
+/* ===================================================================== */
+function schatten(x, breite) {
+  ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = "#6f80b8";
+  pEllipse(x, G + 2 * S, breite, 4 * S)(ctx); ctx.fill(); ctx.restore();
+}
+
+function paket(x, y, gr, rot, farbe, band, offen, leuchten) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  if (leuchten) tupfer(0, 0, gr * 0.95, "#ffe08a", 0.18 + 0.08 * Math.sin(T * 6));
+  const dk = gr * 0.26;
+  aq(farbe, pRund(-gr / 2, -gr / 2 + dk, gr, gr - dk, 4 * S), 0.6);
+  aq(band, pRund(-gr * 0.08, -gr / 2 + dk, gr * 0.16, gr - dk, 1.5 * S), 0.7);
+  tupfer(-gr * 0.25, -gr * 0.02, gr * 0.12, "#ffffff", 0.25);           // kleiner Glanz
+  if (offen) {
+    ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = ton(farbe, 0.45);
+    pEllipse(0, -gr / 2 + dk + 1.5 * S, gr * 0.44, 3 * S)(ctx); ctx.fill(); ctx.restore();
+  } else {
+    deckelZeichnen(0, -gr / 2 + dk / 2, gr + 4 * S, dk, farbe, band);
+  }
+  ctx.restore();
+}
+function deckelZeichnen(x, y, b, d, farbe, band) {
+  aq(farbe, pRund(x - b / 2, y - d / 2, b, d, 3 * S), 0.62);
+  aq(band, pRund(x - b * 0.075, y - d / 2, b * 0.15, d, 1.5 * S), 0.7);
+  // Schleife
+  aq(band, pEllipse(x - b * 0.15, y - d / 2 - b * 0.07, b * 0.15, b * 0.09, -0.45), 0.6);
+  aq(band, pEllipse(x + b * 0.15, y - d / 2 - b * 0.07, b * 0.15, b * 0.09, 0.45), 0.6);
+  aq(band, pKreis(x, y - d / 2 - b * 0.05, b * 0.065), 0.8);
+}
+
+// Süßer, runder Weihnachtsmann (Füße auf y = 0)
+function weihnachtsmann(x, gy, s, p, winken = false) {
+  ctx.save(); ctx.translate(x, gy); ctx.scale(s, s);
+  const S0 = S; S = 1;                         // innerhalb der Figur: Pinselgröße ohne Extra-Maßstab
+  const hopp = -Math.abs(Math.sin(p)) * 3, sw = Math.sin(p) * 0.6;
+  const bein = (hx, a, farbe) => {
+    ctx.save(); ctx.translate(hx, -26 + hopp); ctx.rotate(a);
+    aq(farbe, pRund(-6, 0, 12, 18, 5), 0.7);
+    aq("#4a3b45", pRund(-7, 15, 20, 10, 5), 0.75);
+    ctx.restore();
+  };
+  bein(-6, -sw, "#c0484a");                            // hinteres Bein
+  // Arm: hält die Kette – oder winkt (beim Weihnachtsmann im Hintergrund)
+  const hx = winken ? -20 + Math.sin(T * 6) * 5 : -23, hy = winken ? -80 : -46 + hopp;
+  ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = "#d9534f"; ctx.lineWidth = 10; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-4, -54 + hopp); ctx.lineTo(hx, hy); ctx.stroke(); ctx.restore();
+  aq("#5aa27c", pKreis(hx - 2, hy - (winken ? 2 : 0), 6), 0.75);
+  // Bauch
+  aq("#d9534f", pEllipse(0, -44 + hopp, 24, 23), 0.62);
+  tupfer(-8, -52 + hopp, 8, "#ffffff", 0.18);
+  aq("#fbf6ee", pRund(-23, -27 + hopp, 46, 9, 4.5), 0.8);          // Fellsaum
+  aq("#5b3a3a", pRund(-23, -44 + hopp, 46, 7, 3), 0.65);           // Gürtel
+  ctx.save(); ctx.strokeStyle = "#e8c15a"; ctx.lineWidth = 2; ctx.globalAlpha = 0.9;
+  ctx.strokeRect(5, -45 + hopp, 9, 9); ctx.restore();
+  bein(6, sw, "#d9534f");                               // vorderes Bein
+  // vorderer Arm schwingt
+  const ax = 13 + Math.sin(p) * 8;
+  ctx.save(); ctx.globalAlpha = 0.8; ctx.strokeStyle = "#d9534f"; ctx.lineWidth = 10; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(8, -54 + hopp); ctx.lineTo(ax, -36 + hopp); ctx.stroke(); ctx.restore();
+  aq("#5aa27c", pKreis(ax, -35 + hopp, 6), 0.75);
+  // Großer runder Kopf (Kindchenschema = süß)
+  const ky = -84 + hopp;
+  aq("#f7d3bd", pKreis(6, ky, 21), 0.72);
+  // Bart aus weichen Wolken
+  for (const [bx, by, br] of [[6, 14, 13], [-7, 9, 10], [19, 9, 10], [6, 24, 9], [-2, 20, 8], [14, 20, 8]])
+    aq("#ffffff", pKreis(bx, ky + by, br), 0.85);
+  // zwei fröhliche, geschlossene Augen ^^
+  ctx.save(); ctx.strokeStyle = "#4a2f28"; ctx.lineWidth = 2; ctx.lineCap = "round";
+  for (const ex of [3, 16]) { ctx.beginPath(); ctx.arc(ex, ky + 1, 3.4, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); }
+  ctx.restore();
+  // rosige Bäckchen mit Sommersprossen-Tupfen
+  tupfer(-2, ky + 5, 5, "#f2828c", 0.45); tupfer(21, ky + 5, 5, "#f2828c", 0.45);
+  for (const [fx, fy] of [[-4, 4], [-1, 6], [19, 4], [22, 6]]) tupfer(fx, ky + fy, 0.7, "#b5655f", 0.6);
+  // Schnurrbart, Näschen, kleines Lächeln
+  aq("#ffffff", pEllipse(4, ky + 10, 6.5, 3.8, 0.25), 0.92);
+  aq("#ffffff", pEllipse(15, ky + 10, 6.5, 3.8, -0.25), 0.92);
+  aq("#ee9a8e", pKreis(9.5, ky + 6, 3.6), 0.85);
+  ctx.save(); ctx.strokeStyle = "#a0504a"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(9.5, ky + 13, 3, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); ctx.restore();
+  // Zipfelmütze mit Bommel (kippt beim Laufen nach hinten)
+  aq("#d9534f", k => { k.beginPath(); k.moveTo(-15, ky - 12); k.quadraticCurveTo(-6, ky - 44, -26, ky - 36);
+    k.quadraticCurveTo(-12, ky - 31, -3, ky - 42); k.quadraticCurveTo(18, ky - 46, 28, ky - 12); k.closePath(); }, 0.68);
+  aq("#ffffff", pKreis(-27, ky - 35, 7), 0.88);
+  aq("#fbf6ee", pRund(-16, ky - 18, 45, 10, 5), 0.88);
+  S = S0;
+  ctx.restore();
+  return { hx: x - 25 * s, hy: gy + (-46 + hopp) * s };   // Hand-Position fürs Seil
+}
+
+function bandZeichnen(z, hand) {
+  const top = u => G - z.hb - z.bh / 2 + welle(u, z);
+  // Kette ("Links") von der Hand zum Band: Glieder entlang einer durchhängenden Kurve
+  const x0 = hand.hx, y0 = hand.hy, x2 = z.vorne, y2 = top(0) + z.bh / 2;
+  const x1 = (x0 + x2) / 2, y1 = (y0 + y2) / 2 + 16 * S;
+  const punkt = t => [(1 - t) ** 2 * x0 + 2 * (1 - t) * t * x1 + t * t * x2, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * y1 + t * t * y2];
+  const glieder = Math.max(5, Math.round(Math.hypot(x2 - x0, y2 - y0) / (8 * S)));
+  for (let i = 0; i < glieder; i++) {
+    const [ax, ay] = punkt(i / glieder), [bx, by] = punkt((i + 1) / glieder);
+    const w = Math.atan2(by - ay, bx - ax), seitlich = i % 2 === 1;
+    ctx.save(); ctx.translate((ax + bx) / 2, (ay + by) / 2); ctx.rotate(w);
+    ctx.strokeStyle = seitlich ? "#b08a3e" : "#d9b45a"; ctx.globalAlpha = 0.9;
+    ctx.lineWidth = (seitlich ? 1.6 : 2) * S;
+    ctx.beginPath(); ctx.ellipse(0, 0, 5.5 * S, seitlich ? 1.2 * S : 3 * S, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save(); ctx.globalAlpha = 0.75;
+  // Schnüre zu den hängenden Paketen
+  ctx.strokeStyle = "#fff8ec"; ctx.lineWidth = 1.3 * S;
+  for (const p of pakete) if (p.zustand === "haengt") {
+    ctx.beginPath(); ctx.moveTo(p.ax, p.ay); ctx.lineTo(p.x, G - p.h - p.groesse * S / 2); ctx.stroke();
+  }
+  ctx.restore();
+  // Das Band selbst (gemaltes Stoffband)
+  const bau = k => {
+    k.beginPath();
+    for (let u = 0; u <= z.laenge; u += 6) k.lineTo(z.vorne - u, top(u));
+    for (let u = z.laenge; u >= 0; u -= 6) k.lineTo(z.vorne - u, top(u) + z.bh);
+    k.closePath();
+  };
+  aq("#fff6e6", bau, 0.85);
+  ctx.save(); ctx.globalAlpha = 0.55; ctx.strokeStyle = "#e8747c"; ctx.lineWidth = 3 * S; ctx.setLineDash([7 * S, 5 * S]);
+  ctx.beginPath(); for (let u = 6; u <= z.laenge - 6; u += 6) ctx.lineTo(z.vorne - u, top(u) + 5 * S); ctx.stroke();
+  ctx.beginPath(); for (let u = 6; u <= z.laenge - 6; u += 6) ctx.lineTo(z.vorne - u, top(u) + z.bh - 5 * S); ctx.stroke();
+  ctx.restore();
+  // Text wie ein Link: blau + unterstrichen, in Handschrift
+  const mitte = z.laenge / 2, ty = top(mitte) + z.bh / 2;
+  ctx.font = `700 ${19 * S}px ${HANDSCHRIFT}`;
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const text = FAHNEN_TEXT, tb = ctx.measureText(text).width;
+  ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = "#3b62b8"; ctx.fillText(text, z.vorne - mitte, ty);
+  ctx.strokeStyle = "#3b62b8"; ctx.lineWidth = 1.8 * S; ctx.lineCap = "round"; ctx.beginPath();
+  for (let i = 0; i <= 20; i++) {                         // leicht gewellter Unterstrich wie bei einem Link
+    const xx = z.vorne - mitte - tb / 2 + tb * i / 20;
+    ctx.lineTo(xx, ty + 11 * S + Math.sin(i * 1.3) * 0.8 * S);
+  }
+  ctx.stroke(); ctx.restore();
+  // kleine Herzchen an den Enden
+  ctx.save(); ctx.globalAlpha = 0.7; ctx.fillStyle = "#e8747c"; ctx.font = `${13 * S}px sans-serif`;
+  ctx.fillText("♥", z.vorne - 12 * S, top(12 * S) + z.bh / 2);
+  ctx.fillText("♥", z.hinten + 12 * S, top(z.laenge - 12 * S) + z.bh / 2);
+  ctx.restore();
+  aq("#e8c15a", pKreis(z.hinten - 3 * S, top(z.laenge) + z.bh / 2, 5.5 * S), 0.75);   // Quaste
+}
+
+function zeichnen() {
+  ctx.drawImage(hintergrund, 0, 0, W, H);
+  // funkelnde Sterne
+  for (const s of sterne) tupfer(s.x * W, s.y * H, s.r * Math.max(1, S), "#fffbe8", 0.3 + 0.5 * Math.abs(Math.sin(T * 1.3 + s.p)));
+  if (blitz > 0) { ctx.save(); ctx.fillStyle = `rgba(255, 235, 200, ${blitz * 0.2})`; ctx.fillRect(0, 0, W, G); ctx.restore(); }
+  bootZeichnen();                                     // Holzboot mit griechischer Flagge schaukelt auf dem Meer
+
+  // Feuerwerk – weiche Farbtupfer, die leuchten
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (const f of funken) {
+    const a = Math.max(0, Math.min(1, f.leben / f.max * 1.4));
+    ctx.globalAlpha = a * 0.35; ctx.fillStyle = f.farbe; pKreis(f.x, f.y, f.gr * 2.2)(ctx); ctx.fill();
+    ctx.globalAlpha = a * 0.8; pKreis(f.x, f.y, f.gr)(ctx); ctx.fill();
+  }
+  for (const s of schrift) {
+    const a = s.t < 0 ? 0 : s.t < 3.8 ? 0.7 + 0.3 * Math.sin(T * 9 + s.p) : Math.max(0, 1 - (s.t - 3.8) / 1.8);
+    ctx.fillStyle = s.farbe;
+    ctx.globalAlpha = a * 0.3; pKreis(s.x, s.y, 4.5 * S)(ctx); ctx.fill();
+    ctx.globalAlpha = a * 0.85; pKreis(s.x, s.y, 2.2 * S)(ctx); ctx.fill();
+  }
+  ctx.restore();
+
+  // Was am Boden liegt
+  for (const d of deckel) {
+    if (d.ruht) schatten(d.x, d.breite * 0.45);
+    ctx.save(); ctx.translate(d.x, G - d.h); ctx.rotate(d.rot); deckelZeichnen(0, 0, d.breite, d.dicke, d.farbe, d.band); ctx.restore();
+  }
+  for (const p of pakete) if (p.zustand === "liegt" || p.zustand === "offen") {
+    schatten(p.x, p.groesse * S * 0.55);
+    paket(p.x, G - p.h, p.groesse * S, p.rot, p.farbe, p.band, p.zustand === "offen", p.letztes && !p.gezuendet);
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  for (const g of geschenke) {
+    if (g.ruht) schatten(g.x, g.gr * 0.4);
+    const sk = Math.min(1, 0.3 + g.alter * 3);
+    ctx.save(); ctx.translate(g.x, G - g.h); ctx.rotate(g.rot); ctx.scale(sk, sk);
+    ctx.globalAlpha = 0.9; ctx.fillStyle = "#000";       // deckende Farbe, sonst bleiben Emojis unsichtbar
+    ctx.font =`${g.gr}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+    ctx.fillText(g.e, 0, 0); ctx.restore();
+  }
+
+  // Weihnachtsmann mit Band und hängenden Paketen
+  const z = zug();
+  if (z.hinten < W + 40) {
+    // das Rentier läuft ein Stückchen vor dem Weihnachtsmann her
+    schatten(santaX + 64 * S, 24 * S);
+    rentier(santaX + 58 * S, G, S, schritt + 1.6);
+    schatten(santaX, 22 * S);
+    const hand = weihnachtsmann(santaX, G, S, schritt);
+    bandZeichnen(z, hand);
+    for (const p of pakete) if (p.zustand === "haengt")
+      paket(p.x, G - p.h, p.groesse * S, p.rot, p.farbe, p.band, false, p.letztes);
+  }
+  for (const p of pakete) if (p.zustand === "faellt") paket(p.x, G - p.h, p.groesse * S, p.rot, p.farbe, p.band, false, p.letztes);
+
+  // Raketen
+  for (const r of raketen) {
+    const y = G - r.h;
+    if (r.gross) {
+      aq("#9c6b45", pRund(r.x - 1.3 * S, y, 2.6 * S, 26 * S, 1 * S), 0.8);
+      aq("#e8747c", pRund(r.x - 5.5 * S, y - 17 * S, 11 * S, 19 * S, 3 * S), 0.75);
+      aq("#e8c15a", k => { k.beginPath(); k.moveTo(r.x - 5.5 * S, y - 16 * S); k.quadraticCurveTo(r.x, y - 30 * S, r.x + 5.5 * S, y - 16 * S); k.closePath(); }, 0.8);
+    } else tupfer(r.x, y, 2.6 * S, "#fff2c0", 0.9);
+  }
+
+  // Schneekristalle: 6 Arme mit kleinen Verzweigungen, drehen sich langsam
+  ctx.save(); ctx.strokeStyle = "#ffffff"; ctx.lineCap = "round";
+  for (const f of flocken) {
+    const r = f.r * Math.max(S, 0.8);
+    ctx.save(); ctx.translate(f.x * W, f.y * H); ctx.rotate(f.w);
+    ctx.globalAlpha = f.a; ctx.lineWidth = Math.max(0.8, r * 0.14);
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3, c = Math.cos(a), s = Math.sin(a);
+      ctx.moveTo(0, 0); ctx.lineTo(c * r, s * r);
+      const m = r * 0.55, z = r * 0.3;                     // kleine "V"-Zweige an jedem Arm
+      ctx.moveTo(c * m, s * m); ctx.lineTo(c * m + Math.cos(a + 0.8) * z, s * m + Math.sin(a + 0.8) * z);
+      ctx.moveTo(c * m, s * m); ctx.lineTo(c * m + Math.cos(a - 0.8) * z, s * m + Math.sin(a - 0.8) * z);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+
+  // Papier darüberlegen (multiplizieren = wie Farbe auf Papier)
+  ctx.save(); ctx.globalCompositeOperation = "multiply"; ctx.globalAlpha = 0.55;
+  ctx.drawImage(papier, 0, 0, W, H); ctx.restore();
+}
+
+/* ---------- Hauptschleife: ca. 60 Bilder pro Sekunde ---------- */
+let zuletzt = performance.now();
+function bild(jetzt) {
+  letzterDt = Math.min(0.05, (jetzt - zuletzt) / 1000); zuletzt = jetzt;
+  update(letzterDt);
+  zeichnen();
+  requestAnimationFrame(bild);
+}
+
+let alteBreite = 0, resizeTimer;
+addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {               // kurz warten, damit nicht bei jedem Pixel neu gemalt wird
+    groesse();
+    if (Math.abs(innerWidth - alteBreite) > 80) { alteBreite = innerWidth; neustart(); }   // Handy gedreht -> neu starten
+  }, 150);
+});
+knopf.addEventListener("click", neustart);
+
+groesse(); alteBreite = W; neustart();
+requestAnimationFrame(bild);
+</script>
+</body>
+</html>
